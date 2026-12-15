@@ -2,15 +2,12 @@
 // (예전엔 두 화면에 같은 로딩 코드가 복사돼 있었음. 마커 그리기는 화면별로 다르므로 각자 유지)
 import { useCallback, useEffect, useRef } from 'react';
 
-// ⚠️ 지도 기능 스위치 — 2026-07-25 현재 꺼짐.
-//   카카오 개발자 콘솔의 '허용 도메인' 등록 상태를 확인하기 전까지 SDK를 아예 부르지 않는다.
-//   (카카오맵 JS 앱키는 브라우저가 직접 SDK를 받는 구조라 소스 노출이 정상이며 숨길 수 없다.
-//    보호 수단은 오직 도메인 등록뿐이므로, 등록이 확인될 때까지 호출 자체를 막아 둔다.)
-//   ▶ 다시 켜는 법: 콘솔에서 사이트 도메인에 배포 주소와 localhost 를 등록한 뒤 아래를 true 로.
-export const MAP_ENABLED = false;
+// 지도는 허용 도메인을 확인할 때까지 꺼 둔다. 키는 소스에 저장하지 않는다.
+// 다시 켤 때는 브라우저에 공개되는 JavaScript 키만 배포 환경에 설정한다.
+const KAKAO_KEY = (import.meta.env.VITE_KAKAO_MAP_JS_KEY || '').trim();
+const MAP_SWITCH = false;
+export const MAP_ENABLED = MAP_SWITCH && Boolean(KAKAO_KEY);
 
-// 카카오 JS 키는 도메인 제한이 걸린 공개용 키라 클라이언트 노출이 정상.
-const KAKAO_KEY = '1be261c8c8703e28f0be58b4c193468e';
 const SCRIPT_ID = 'kakao-map-sdk';
 
 // 반환: { containerRef(지도 div에 연결), mapRef, runWhenReady(지도 준비 후 실행) }
@@ -52,7 +49,7 @@ export function useKakaoMap({ lat, lng, level }) {
       } else {
         const script = document.createElement('script');
         script.id = SCRIPT_ID;
-        script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false`;
+        script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KAKAO_KEY)}&autoload=false`;
         script.onload = initMap;
         document.head.appendChild(script);
       }
